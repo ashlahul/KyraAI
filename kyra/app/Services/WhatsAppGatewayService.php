@@ -9,41 +9,94 @@ use Illuminate\Support\Facades\Log;
 
 class WhatsAppGatewayService
 {
-    private string $apiUrl = 'https://api.fonnte.com/send';
+    private string $apiUrl;
 
     private string $token;
 
     public function __construct()
     {
+        $this->apiUrl = config('services.fonnte.api_url', 'https://api.fonnte.com/send');
         $this->token = config('services.fonnte.token', '');
     }
 
-    public function sendMessage(string $phone, string $message): array
+    /**
+     * Kirim pesan WhatsApp via Fonnte API.
+     *
+     * @param  string  $phone  Nomor tujuan (contoh: 628123456789)
+     * @param  string  $message  Isi pesan
+     * @param  string|null  $countryCode  Kode negara (default: 62 untuk Indonesia)
+     * @return bool True jika berhasil dikirim
+     */
+    public function sendMessage(string $phone, string $message, ?string $countryCode = '62'): bool
     {
+        if (empty($this->token)) {
+            Log::error('Fonnte token tidak dikonfigurasi');
+
+            return false;
+        }
+
+        // Normalisasi nomor telepon
+        $phone = $this->normalizePhone($phone, $countryCode);
+
         try {
-            $response = Http::withHeaders([
-                'Authorization' => $this->token,
-            ])->asForm()->post($this->apiUrl, [
-                'target' => $phone,
-                'message' => $message,
-            ]);
+            $response = Http::timeout(15)
+                ->withHeaders([
+                    'Authorization' => $this->token,
+                ])
+                ->asForm()
+                ->post($this->apiUrl, [
+                    'target' => $phone,
+                    'message' => $message,
+                    'countryCode' => $countryCode,
+                ]);
 
-            $result = $response->json();
+            $result = $response->json() ?? [];
 
-            Log::info('WhatsApp sent', [
+            if ($response->successful() && ($result['status'] ?? false)) {
+                Log::info('WhatsApp terkirim', [
+                    'phone' => $phone,
+                    'message_length' => strlen($message),
+                ]);
+
+                return true;
+            }
+
+            Log::warning('WhatsApp gagal dikirim', [
                 'phone' => $phone,
-                'status' => $result['status'] ?? false,
-                'response' => $result,
+                'http_status' => $response->status(),
+                'reason' => $result['reason'] ?? 'Unknown error',
             ]);
 
-            return $result ?? ['status' => false, 'reason' => 'No response'];
+            return false;
         } catch (\Throwable $e) {
-            Log::error('WhatsApp send failed', [
+            Log::error('WhatsApp error exception', [
                 'phone' => $phone,
                 'error' => $e->getMessage(),
             ]);
 
-            return ['status' => false, 'reason' => $e->getMessage()];
+            return false;
         }
+    }
+
+    /**
+     * Normalisasi nomor telepon: hapus prefix 0, +, atau spasi.
+     */
+    private function normalizePhone(string $phone, string $countryCode): string
+    {
+        // Hapus karakter non-digit
+        $phone = preg_replace('/[^0-9]/', '', $phone);
+
+        // Jika dimulai dengan 0, ganti dengan countryCode
+        if (str_starts_with($phone, '0')) {
+            $phone = $countryCode . substr($phone, 1);
+        }
+
+        // Jika dimulai dengan countryCode, biarkan
+        // Jika tidak, tambahkan countryCode
+        if (! str_starts_with($phone, $countryCode)) {
+            $phone = $countryCode . $phone;
+        }
+
+        return $phone;
     }
 }

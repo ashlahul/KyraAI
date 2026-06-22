@@ -36,8 +36,15 @@ return [
     ],
 
     'fonnte' => [
-        'token' => env('FONNTE_TOKEN'),
-        'target_number' => env('FONNTE_TARGET_NUMBER'),
+        'token' => env('FONNTE_TOKEN', ''),
+        'target_number' => env('FONNTE_TARGET_NUMBER', ''),
+        'api_url' => env('FONNTE_API_URL', 'https://api.fonnte.com/send'),
+    ],
+
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'model' => 'llama-3.3-70b-versatile',
+        'api_url' => env('GROQ_API_URL', 'https://api.groq.com/openai/v1/chat/completions'),
     ],
 
 ];

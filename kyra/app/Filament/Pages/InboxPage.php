@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Models\BookingIntent;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Services\WhatsAppGatewayService;
 use Filament\Facades\Filament;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -56,10 +57,8 @@ class InboxPage extends Page implements HasForms
 
     public function mount(): void
     {
-        $conversations = $this->conversations();
-        if ($conversations->isNotEmpty()) {
-            $this->selectedConversationId = $conversations->first()->id;
-        }
+        // Jangan auto-select conversation agar pesan tetap unread
+        // sampai admin benar-benar klik conversation tersebut
     }
 
     #[Computed]
@@ -144,6 +143,12 @@ class InboxPage extends Page implements HasForms
             return;
         }
 
+        $conversation = Conversation::find($this->selectedConversationId);
+
+        if (! $conversation) {
+            return;
+        }
+
         Message::create([
             'conversation_id' => $this->selectedConversationId,
             'sender' => 'admin',
@@ -151,17 +156,27 @@ class InboxPage extends Page implements HasForms
             'message_type' => 'text',
         ]);
 
-        Conversation::where('id', $this->selectedConversationId)
-            ->update(['last_message_at' => now()]);
+        $conversation->update(['last_message_at' => now()]);
+
+        $waService = app(WhatsAppGatewayService::class);
+        $sent = $waService->sendMessage($conversation->customer_phone, $this->replyMessage);
 
         $this->replyMessage = '';
         $this->clearInboxCache();
 
-        Notification::make()
-            ->title('Pesan terkirim')
-            ->success()
-            ->duration(2000)
-            ->send();
+        if ($sent) {
+            Notification::make()
+                ->title('Pesan terkirim')
+                ->success()
+                ->duration(2000)
+                ->send();
+        } else {
+            Notification::make()
+                ->title('Pesan tersimpan tapi gagal dikirim via WhatsApp')
+                ->warning()
+                ->duration(3000)
+                ->send();
+        }
     }
 
     public function handover(): void
