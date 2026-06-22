@@ -1,11 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers\Filament;
 
+use App\Models\Tenant;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -28,7 +32,57 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => [
+                    50 => '#edfcf2',
+                    100 => '#d3f8e0',
+                    200 => '#aaf0c6',
+                    300 => '#73e2a5',
+                    400 => '#3bcc81',
+                    500 => '#25D366',
+                    600 => '#0e9347',
+                    700 => '#0d733b',
+                    800 => '#0f5c31',
+                    900 => '#0e4c2a',
+                    950 => '#022b15',
+                ],
+                'danger' => Color::Red,
+                'gray' => Color::Slate,
+                'info' => Color::Blue,
+                'success' => [
+                    50 => '#edfcf2',
+                    100 => '#d3f8e0',
+                    200 => '#aaf0c6',
+                    300 => '#73e2a5',
+                    400 => '#3bcc81',
+                    500 => '#25D366',
+                    600 => '#0e9347',
+                    700 => '#0d733b',
+                    800 => '#0f5c31',
+                    900 => '#0e4c2a',
+                    950 => '#022b15',
+                ],
+                'warning' => Color::Amber,
+            ])
+            ->font('Inter')
+            ->spa()
+            ->sidebarCollapsibleOnDesktop()
+            ->tenant(Tenant::class, slugAttribute: 'name')
+            ->navigationGroups([
+                NavigationGroup::make()
+                    ->label('Inbox')
+                    ->icon('heroicon-o-chat-bubble-left-right'),
+                NavigationGroup::make()
+                    ->label('Manajemen Armada')
+                    ->icon('heroicon-o-truck'),
+                NavigationGroup::make()
+                    ->label('Booking')
+                    ->icon('heroicon-o-calendar'),
+                NavigationGroup::make()
+                    ->label('Prospek')
+                    ->icon('heroicon-o-user-plus'),
+                NavigationGroup::make()
+                    ->label('Pengaturan')
+                    ->icon('heroicon-o-cog-6-tooth'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
@@ -37,8 +91,6 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
-                Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

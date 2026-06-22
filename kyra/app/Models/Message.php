@@ -20,6 +20,7 @@ class Message extends Model
         'sender',
         'content',
         'message_type',
+        'is_read',
         'created_at',
     ];
 
@@ -27,6 +28,7 @@ class Message extends Model
     {
         return [
             'created_at' => 'datetime',
+            'is_read' => 'boolean',
         ];
     }
 

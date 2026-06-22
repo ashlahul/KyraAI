@@ -14,6 +14,7 @@ class Price extends Model
     use HasFactory, HasUuids;
 
     protected $fillable = [
+        'tenant_id',
         'vehicle_id',
         'duration_type',
         'price',
@@ -24,6 +25,11 @@ class Price extends Model
         return [
             'price' => 'decimal:2',
         ];
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
     }
 
     public function vehicle(): BelongsTo

@@ -2,42 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Conversation;
+use App\Models\Message;
+use App\Models\Tenant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class FonnteController extends Controller
 {
-    public function send(Request $request)
+    public function webhook(Request $request): JsonResponse
     {
-        $request->validate([
-            'message' => 'required|string',
+        $validated = $request->validate([
+            'from' => 'nullable|string|max:30',
+            'message' => 'nullable|string|max:5000',
+            'chat' => 'nullable|string',
+            'type' => 'nullable|string',
         ]);
 
-        $response = Http::withHeaders([
-            'Authorization' => config('services.fonnte.token'),
-        ])->post('https://api.fonnte.com/send', [
-            'target' => config('services.fonnte.target_number'),
-            'message' => $request->input('message'),
-        ]);
+        Log::info('Fonnte webhook received', $validated);
 
-        return response()->json([
-            'status' => $response->json('status'),
-            'reason' => $response->json('reason'),
-            'response' => $response->json(),
-        ]);
-    }
+        $phone = $validated['from'] ?? null;
+        $message = $validated['message'] ?? null;
 
-    public function webhook(Request $request)
-    {
-        Log::info('Fonnte webhook received', $request->all());
-
-        $from = $request->input('from');
-        $message = $request->input('message');
+        if (! $phone || ! $message) {
+            return response()->json(['status' => true, 'message' => 'ignored']);
+        }
 
         return response()->json([
             'status' => true,
-            'from' => $from,
+            'from' => $phone,
             'message' => $message,
         ]);
     }
